@@ -1,5 +1,6 @@
 package com.carrancabank.api.dto;
 
+import jakarta.validation.constraints.Pattern;
 import com.carrancabank.api.domain.enums.TipoConta;
 import jakarta.validation.constraints.*;
 import lombok.Data;
@@ -19,7 +20,8 @@ public class CadastroDTO {
     private String email;
 
     @NotBlank(message = "Senha é obrigatória")
-    @Size(min = 6, max = 60, message = "Senha deve ter entre 6 e 60 caracteres")
+    @Size(min = 8, max = 60, message = "Senha deve ter entre 8 e 60 caracteres")
+    @Pattern(regexp = "^(?=.*\\p{L})(?=.*\\d).*$", message = "A senha precisa ter letras e números")
     private String senha;
 
     @NotBlank(message = "Confirmação de senha é obrigatória")
