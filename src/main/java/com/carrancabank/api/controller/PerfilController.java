@@ -1,6 +1,7 @@
 package com.carrancabank.api.controller;
 
 import com.carrancabank.api.domain.model.Usuario;
+import com.carrancabank.api.dto.AlterarSenhaDTO;
 import com.carrancabank.api.dto.PerfilDTO;
 import com.carrancabank.api.exception.BusinessException;
 import com.carrancabank.api.service.SessoesService;
@@ -38,6 +39,26 @@ public class PerfilController {
         model.addAttribute("usuario", u);
         model.addAttribute("perfilDTO", dto);
         return "perfil";
+    }
+
+    @PostMapping("/senha")
+    public String alterarSenha(@Valid @ModelAttribute AlterarSenhaDTO dto, BindingResult result,
+                               Authentication auth, RedirectAttributes ra,
+                               HttpServletRequest request, HttpServletResponse response) {
+        if (result.hasErrors()) {
+            ra.addFlashAttribute("erro", result.getAllErrors().get(0).getDefaultMessage());
+            return "redirect:/perfil";
+        }
+        try {
+            usuarioService.alterarSenha(auth.getName(), dto.getSenhaAtual(), dto.getNovaSenha(), dto.getConfirmarSenha());
+        } catch (BusinessException e) {
+            ra.addFlashAttribute("erro", e.getMessage());
+            return "redirect:/perfil";
+        }
+        // Derruba esta e as demais sessões: quem tinha a senha antiga perde o acesso.
+        new SecurityContextLogoutHandler().logout(request, response, auth);
+        sessoesService.encerrarTodas(auth.getName());
+        return "redirect:/login?senhaAlterada";
     }
 
     @PostMapping
