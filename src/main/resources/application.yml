@@ -25,7 +25,11 @@ spring:
     jdbc:
       initialize-schema: never
       cleanup-cron: "0 */10 * * * *"
+  threads:
+    virtual:
+      enabled: true      # Java 21: uma thread virtual por requisição
   jpa:
+    open-in-view: false  # nenhuma consulta escondida durante a renderização
     hibernate:
       # O schema é de responsabilidade do Flyway (src/main/resources/db/migration).
       # "validate" faz a aplicação falhar no boot se uma entidade divergir das migrations.
@@ -50,6 +54,12 @@ carrancabank:
 server:
   port: ${PORT:8080}
   shutdown: graceful
+  servlet:
+    session:
+      timeout: 15m
+      cookie:
+        http-only: true
+        same-site: lax
   compression:
     enabled: true
     mime-types: text/html,text/css,application/javascript,application/json
@@ -126,6 +136,3 @@ server:
     session:
       cookie:
         secure: true
-        http-only: true
-        same-site: lax
-      timeout: 15m
