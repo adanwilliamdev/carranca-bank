@@ -30,7 +30,7 @@ class SegurancaWebTest {
         for (String rota : new String[]{"/dashboard", "/extrato", "/pix", "/transferencia", "/perfil"}) {
             mvc.perform(get(rota))
                     .andExpect(status().is3xxRedirection())
-                    .andExpect(redirectedUrlPattern("**/login"));
+                    .andExpect(redirectedUrl("/login"));
         }
     }
 
@@ -38,7 +38,7 @@ class SegurancaWebTest {
     void consoleH2NaoExisteMais() throws Exception {
         mvc.perform(get("/h2-console/"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrlPattern("**/login"));
+                .andExpect(redirectedUrl("/login"));
     }
 
     @Test
