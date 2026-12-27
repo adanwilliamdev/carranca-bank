@@ -8,7 +8,7 @@ COPY pom.xml .
 RUN mvn -B -q dependency:go-offline
 COPY src ./src
 RUN mvn -B -q -DskipTests package \
-    && java -Djarmode=layertools -jar target/*.jar extract --destination /app/layers
+    && java -Djarmode=tools -jar target/*.jar extract --layers --launcher --destination /app/layers
 
 # ---------- Estágio 2: runtime enxuto (somente JRE, usuário sem privilégios) ----------
 FROM eclipse-temurin:17-jre-alpine

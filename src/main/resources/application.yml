@@ -17,6 +17,10 @@ spring:
       idle-timeout: 120000
       max-lifetime: 600000
   # Sessão guardada no banco (tabelas criadas pela migration V6)
+  web:
+    error:
+      whitelabel:
+        enabled: false
   session:
     jdbc:
       initialize-schema: never
@@ -50,11 +54,11 @@ server:
     enabled: true
     mime-types: text/html,text/css,application/javascript,application/json
     min-response-size: 1024
-  error:
-    whitelabel:
-      enabled: false
   # Atrás de proxy reverso/load balancer use "framework" para registrar o IP real do cliente na auditoria.
-  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
+  request:
+    header:
+      forwarded:
+        strategy: ${FORWARD_HEADERS_STRATEGY:none}
 
 # Tempo para encerrar requisições em andamento ao receber SIGTERM
 spring.lifecycle.timeout-per-shutdown-phase: 20s

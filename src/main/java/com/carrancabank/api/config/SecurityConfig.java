@@ -29,8 +29,7 @@ public class SecurityConfig {
 
     @Bean
     public DaoAuthenticationProvider authProvider() {
-        DaoAuthenticationProvider p = new DaoAuthenticationProvider();
-        p.setUserDetailsService(userDetailsService);
+        DaoAuthenticationProvider p = new DaoAuthenticationProvider(userDetailsService);
         p.setPasswordEncoder(passwordEncoder());
         return p;
     }
@@ -57,7 +56,7 @@ public class SecurityConfig {
                         .logoutUrl("/logout").logoutSuccessUrl("/login?logout").permitAll()
                 )
                 // O app.js (fetch) lê o cookie XSRF-TOKEN e o devolve no header X-XSRF-TOKEN.
-                // O handler padrão do Spring Security 6 espera o token "mascarado" (XOR) no header,
+                // O handler padrão do Spring Security espera o token "mascarado" (XOR) no header,
                 // então o valor cru do cookie era rejeitado com 403. Usamos o handler simples e
                 // forçamos a emissão do cookie em toda resposta (CsrfCookieFilter).
                 .csrf(csrf -> csrf
