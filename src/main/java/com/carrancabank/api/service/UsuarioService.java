@@ -46,6 +46,7 @@ public class UsuarioService {
         if (!dto.getSenha().equals(dto.getConfirmarSenha())) {
             throw new BusinessException("Senhas não conferem");
         }
+        validarTamanhoSenha(dto.getSenha());
         if (!DocumentoValidator.isValid(dto.getCpfCnpj())) {
             throw new BusinessException("CPF/CNPJ inválido");
         }
@@ -123,6 +124,29 @@ public class UsuarioService {
                 throw e;
             }
             throw new BusinessException("Novo email já cadastrado");
+        }
+    }
+
+    @Auditado(AcaoAuditoria.ALTERACAO_SENHA)
+    @Transactional(noRollbackFor = SenhaIncorretaException.class) // a falha de senha precisa ser contada
+    public void alterarSenha(String email, String senhaAtual, String novaSenha, String confirmacao) {
+        Usuario u = buscarPorEmail(email);
+        confirmarSenha(u, senhaAtual);
+        if (!novaSenha.equals(confirmacao)) {
+            throw new BusinessException("Senhas não conferem");
+        }
+        if (novaSenha.equals(senhaAtual)) {
+            throw new BusinessException("A nova senha deve ser diferente da atual");
+        }
+        validarTamanhoSenha(novaSenha);
+        u.setSenha(passwordEncoder.encode(novaSenha));
+        usuarioRepository.saveAndFlush(u);
+    }
+
+    /** O BCrypt só considera 72 bytes; acentos e emojis ocupam mais de um byte. */
+    private static void validarTamanhoSenha(String senha) {
+        if (senha.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new BusinessException("Senha longa demais");
         }
     }
 
