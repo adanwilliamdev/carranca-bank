@@ -13,8 +13,7 @@ concurrency:
 
 # Permissões globais atualizadas para suportar o Dependabot
 permissions:
-  contents: read
-  packages: write # Necessário para o GITHUB_TOKEN publicar no ghcr.io
+  contents: read # quem publica imagem pede "packages: write" no próprio job
 
 env:
   REGISTRY: ghcr.io
@@ -36,7 +35,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
           cache: maven
 
       # O runner do GitHub já traz Docker, então PostgresMigrationTest roda de verdade.
