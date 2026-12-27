@@ -11,15 +11,21 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
-import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
-import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 
 @Configuration
 @EnableWebSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
+
+    // 'unsafe-inline' é necessário enquanto os templates usarem <script> e onclick embutidos.
+    private static final String CSP = "default-src 'self'; "
+            + "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+            + "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
+            + "font-src 'self' data: https://cdn.jsdelivr.net https://fonts.gstatic.com; "
+            + "img-src 'self' data:; connect-src 'self'; object-src 'none'; "
+            + "base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
     private final CustomUserDetailsService userDetailsService;
     private final RateLimitService rateLimitService;
@@ -55,17 +61,16 @@ public class SecurityConfig {
                 .logout(logout -> logout
                         .logoutUrl("/logout").logoutSuccessUrl("/login?logout").permitAll()
                 )
-                // O app.js (fetch) lê o cookie XSRF-TOKEN e o devolve no header X-XSRF-TOKEN.
-                // O handler padrão do Spring Security espera o token "mascarado" (XOR) no header,
-                // então o valor cru do cookie era rejeitado com 403. Usamos o handler simples e
-                // forçamos a emissão do cookie em toda resposta (CsrfCookieFilter).
-                .csrf(csrf -> csrf
-                        .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
-                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
-                .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
+                // Modo SPA: cookie XSRF-TOKEN legível pelo app.js (header com o valor cru) e token mascarado
+                // (XOR) nos formulários HTML, o que protege contra ataques do tipo BREACH com compressão ligada.
+                .csrf(csrf -> csrf.spa())
                 // Rate limit por IP (login, cadastro e API). Dentro da cadeia, antes do filtro que processa o login.
                 .addFilterBefore(new RateLimitFilter(rateLimitService), UsernamePasswordAuthenticationFilter.class)
-                .headers(h -> h.frameOptions(f -> f.deny()));
+                .headers(h -> h
+                        .frameOptions(f -> f.deny())
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(CSP))
+                        .referrerPolicy(r -> r.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                        .permissionsPolicyHeader(p -> p.policy("camera=(), microphone=(), geolocation=(), payment=()")));
         return http.build();
     }
 }
