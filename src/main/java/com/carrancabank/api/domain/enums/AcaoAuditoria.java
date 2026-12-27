@@ -11,7 +11,8 @@ public enum AcaoAuditoria {
     SAQUE("Saque"),
     PIX_CHAVE_CADASTRADA("Chave PIX cadastrada"),
     PIX_CHAVE_REMOVIDA("Chave PIX removida"),
-    CONTA_ENCERRADA("Conta encerrada");
+    CONTA_ENCERRADA("Conta encerrada"),
+    ALTERACAO_SENHA("Alteração de senha");
 
     private final String descricao;
 
