@@ -1,7 +1,7 @@
 # Carranca Bank — imagem da aplicação, usada pelo Docker Compose.
 
 # ---------- Estágio 1: build ----------
-FROM maven:3.9-eclipse-temurin-17 AS build
+FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /app
 # Camada de dependências separada: só é refeita quando o pom.xml muda (não depende de cache mount do BuildKit). Os testes rodam no CI (mvn verify); aqui só empacotamos.
 COPY pom.xml .
@@ -11,7 +11,7 @@ RUN mvn -B -q -DskipTests package \
     && java -Djarmode=tools -jar target/*.jar extract --layers --launcher --destination /app/layers
 
 # ---------- Estágio 2: runtime enxuto (somente JRE, usuário sem privilégios) ----------
-FROM eclipse-temurin:17-jre-alpine
+FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
 RUN addgroup -S carranca && adduser -S carranca -G carranca
