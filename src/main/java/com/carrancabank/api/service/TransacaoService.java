@@ -25,7 +25,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -282,12 +281,13 @@ public class TransacaoService {
                 ? filtro.getDataInicio().atStartOfDay()
                 : LocalDateTime.now().minusDays(30);
         LocalDateTime fim = filtro.getDataFim() != null
-                ? filtro.getDataFim().atTime(LocalTime.MAX)
+                ? filtro.getDataFim().atTime(23, 59, 59, 999_999_000)
                 : LocalDateTime.now();
 
-        TipoTransacao tipo = (filtro.getTipo() != null && !filtro.getTipo().isBlank())
-                ? TipoTransacao.valueOf(filtro.getTipo())
-                : null;
+        // Valor desconhecido na URL vale como "todos", em vez de derrubar a página com erro 500.
+        TipoTransacao tipo = java.util.Arrays.stream(TipoTransacao.values())
+                .filter(t -> t.name().equals(filtro.getTipo()))
+                .findFirst().orElse(null);
 
         List<Transacao> lista = transacaoRepository.buscarExtrato(contaId, inicio, fim, tipo);
         return lista.stream().map(t -> toView(t, contaId)).toList();
