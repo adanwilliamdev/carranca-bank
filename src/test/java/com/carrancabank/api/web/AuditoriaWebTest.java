@@ -34,7 +34,7 @@ class AuditoriaWebTest {
     void semLoginRedirecionaParaOLogin() throws Exception {
         mvc.perform(get("/auditoria"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrlPattern("**/login"));
+                .andExpect(redirectedUrl("/login"));
     }
 
     @Test
