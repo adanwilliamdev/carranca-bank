@@ -7,7 +7,7 @@
 Como as carrancas do Rio São Francisco guardam as embarcações, o projeto foi pensado para proteger cada operação.
 
 [![CI/CD](https://github.com/adanwilliamdev/carranca-bank/actions/workflows/ci.yml/badge.svg)](https://github.com/adanwilliamdev/carranca-bank/actions/workflows/ci.yml)
-![Java](https://img.shields.io/badge/Java-17-orange?logo=openjdk&logoColor=white)
+![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2-6DB33F?logo=springboot&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
@@ -59,7 +59,7 @@ Como as carrancas do Rio São Francisco guardam as embarcações, o projeto foi 
 
 | Camada | Ferramentas |
 |---|---|
-| Backend | Java 17, Spring Boot 4.2, Spring Security, Spring Data JPA, Spring Session |
+| Backend | Java 21, Spring Boot 4.2, Spring Security, Spring Data JPA, Spring Session |
 | Banco | PostgreSQL 16, Flyway |
 | Interface | Thymeleaf, Bootstrap 5.3, Chart.js, JavaScript |
 | Testes | JUnit 5, Mockito, Testcontainers, JaCoCo |
@@ -97,7 +97,7 @@ docker compose up -d --build
 
 **Conta de demonstração** (perfil `dev`): `cliente@carrancabank.com` / `123456`
 
-Para rodar pela IDE (Java 17 e Maven): `docker compose up -d db` e depois `mvn spring-boot:run`.
+Para rodar pela IDE (Java 21 e Maven): `docker compose up -d db` e depois `mvn spring-boot:run`.
 
 ### Configuração
 
@@ -143,7 +143,6 @@ Os testes de integração com PostgreSQL usam Testcontainers e são pulados sem 
 - Troca e recuperação de senha.
 - Paginação e exportação do extrato.
 - Ledger de partidas dobradas.
-- Atualização para Java 21.
 
 ## Autor
 
