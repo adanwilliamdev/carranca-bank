@@ -1,5 +1,6 @@
 package com.carrancabank.api.exception;
 
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import com.carrancabank.api.dto.RespostaApi;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
@@ -20,6 +21,12 @@ public class ApiExceptionHandler {
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<RespostaApi> regraDeNegocio(BusinessException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(RespostaApi.erro(ex.getMessage()));
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<RespostaApi> campoInvalido(MethodArgumentNotValidException ex) {
+        return ResponseEntity.badRequest()
+                .body(RespostaApi.erro(ex.getBindingResult().getAllErrors().get(0).getDefaultMessage()));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
