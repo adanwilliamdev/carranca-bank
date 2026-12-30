@@ -14,7 +14,6 @@ import com.carrancabank.api.exception.SenhaIncorretaException;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,9 +33,8 @@ public class EncerramentoContaService {
     private final UsuarioRepository usuarioRepository;
     private final ContaRepository contaRepository;
     private final PixKeyRepository pixKeyRepository;
-    private final PasswordEncoder passwordEncoder;
+    private final ConfirmacaoSenha confirmacao;
     private final FormatadorUtil formatador;
-    private final ProtecaoForcaBrutaService protecao;
 
     @PersistenceContext
     private EntityManager em;
@@ -47,12 +45,8 @@ public class EncerramentoContaService {
         Usuario usuario = usuarioRepository.findByEmail(UsuarioService.normalizarEmail(email))
                 .orElseThrow(() -> new BusinessException("Usuário não encontrado"));
 
-        protecao.exigirOperacaoLiberada(usuario.getEmail());
-        if (senha == null || !passwordEncoder.matches(senha, usuario.getSenha())) {
-            protecao.registrarFalhaSenhaOp(usuario.getEmail());
-            throw new SenhaIncorretaException();
-        }
-        protecao.registrarSucessoSenhaOp(usuario.getEmail());
+        confirmacao.exigir(usuario, senha);
+
         if (usuario.getConta() == null) {
             throw new BusinessException("Usuário não possui conta");
         }
