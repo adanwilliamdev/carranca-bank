@@ -48,7 +48,7 @@ class EncerramentoContaServiceTest {
     @BeforeEach
     void setUp() {
         service = new EncerramentoContaService(usuarioRepository, contaRepository, pixKeyRepository,
-                passwordEncoder, new FormatadorUtil(), protecao);
+                new ConfirmacaoSenha(passwordEncoder, protecao), new FormatadorUtil());
         ReflectionTestUtils.setField(service, "em", em);
 
         conta = Conta.builder().id(UUID.randomUUID()).numeroConta("123456-7").agencia("0001")
