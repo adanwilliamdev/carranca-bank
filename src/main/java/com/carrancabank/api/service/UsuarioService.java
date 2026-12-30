@@ -32,7 +32,7 @@ public class UsuarioService {
     private final UsuarioRepository usuarioRepository;
     private final ContaService contaService;
     private final PasswordEncoder passwordEncoder;
-    private final ProtecaoForcaBrutaService protecao;
+    private final ConfirmacaoSenha confirmacao;
     private final PixKeyService pixKeyService;
 
     public Usuario buscarPorEmail(String email) {
@@ -102,7 +102,7 @@ public class UsuarioService {
         String novoEmail = normalizarEmail(dto.getEmail());
         if (!u.getEmail().equals(novoEmail)) {
             // O e-mail é o login: trocá-lo exige a senha, validada antes de qualquer alteração.
-            confirmarSenha(u, dto.getSenhaAtual());
+            confirmacao.exigir(u, dto.getSenhaAtual());
             if (usuarioRepository.existsByEmail(novoEmail)) {
                 throw new BusinessException("Novo email já cadastrado");
             }
@@ -129,10 +129,10 @@ public class UsuarioService {
 
     @Auditado(AcaoAuditoria.ALTERACAO_SENHA)
     @Transactional(noRollbackFor = SenhaIncorretaException.class) // a falha de senha precisa ser contada
-    public void alterarSenha(String email, String senhaAtual, String novaSenha, String confirmacao) {
+    public void alterarSenha(String email, String senhaAtual, String novaSenha, String repeticao) {
         Usuario u = buscarPorEmail(email);
-        confirmarSenha(u, senhaAtual);
-        if (!novaSenha.equals(confirmacao)) {
+        confirmacao.exigir(u, senhaAtual);
+        if (!novaSenha.equals(repeticao)) {
             throw new BusinessException("Senhas não conferem");
         }
         if (novaSenha.equals(senhaAtual)) {
@@ -148,15 +148,6 @@ public class UsuarioService {
         if (senha.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
             throw new BusinessException("Senha longa demais");
         }
-    }
-
-    private void confirmarSenha(Usuario u, String senha) {
-        protecao.exigirOperacaoLiberada(u.getEmail());
-        if (senha == null || !passwordEncoder.matches(senha, u.getSenha())) {
-            protecao.registrarFalhaSenhaOp(u.getEmail());
-            throw new SenhaIncorretaException();
-        }
-        protecao.registrarSucessoSenhaOp(u.getEmail());
     }
 
     /**
