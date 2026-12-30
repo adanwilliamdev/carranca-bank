@@ -19,9 +19,9 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-    // 'unsafe-inline' é necessário enquanto os templates usarem <script> e onclick embutidos.
+    // Scripts só de arquivos (sem 'unsafe-inline'). Estilos ainda precisam dele por causa dos atributos style.
     private static final String CSP = "default-src 'self'; "
-            + "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+            + "script-src 'self' https://cdn.jsdelivr.net; "
             + "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
             + "font-src 'self' data: https://cdn.jsdelivr.net https://fonts.gstatic.com; "
             + "img-src 'self' data:; connect-src 'self'; object-src 'none'; "
