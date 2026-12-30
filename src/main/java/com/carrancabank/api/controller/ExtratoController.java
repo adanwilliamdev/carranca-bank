@@ -27,6 +27,7 @@ public class ExtratoController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim,
             @RequestParam(required = false) String tipo,
+            @RequestParam(defaultValue = "0") int pagina,
             Authentication auth,
             Model model) {
 
@@ -41,7 +42,9 @@ public class ExtratoController {
         model.addAttribute("conta", u.getConta());
         model.addAttribute("filtro", filtro);
         model.addAttribute("tipos", TipoTransacao.values());
-        model.addAttribute("transacoes", transacaoService.buscarExtrato(u.getConta().getId(), filtro));
+        var paginaExtrato = transacaoService.paginarExtrato(u.getConta().getId(), filtro, pagina);
+        model.addAttribute("pagina", paginaExtrato);
+        model.addAttribute("transacoes", paginaExtrato.getContent());
         return "extrato";
     }
 }
