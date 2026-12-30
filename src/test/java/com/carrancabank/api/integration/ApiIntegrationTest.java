@@ -75,7 +75,9 @@ class ApiIntegrationTest {
                         .content("{\"valor\": 70.01, \"senha\": \"" + SENHA + "\"}"))
                 .andExpect(jsonPath("$.mensagem").value("Saldo insuficiente"));
         // o gráfico (GROUP BY) e o extrato paginado renderizam com as contas LAZY
-        mvc.perform(get("/dashboard").with(user(u.getEmail()))).andExpect(status().isOk());
+        mvc.perform(get("/dashboard").with(user(u.getEmail()))).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                        .string(org.hamcrest.Matchers.containsString("data-real=\"R$ 70,00\"")));
         mvc.perform(get("/extrato").with(user(u.getEmail()))).andExpect(status().isOk());
     }
 
