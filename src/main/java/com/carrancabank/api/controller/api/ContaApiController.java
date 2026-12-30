@@ -1,5 +1,6 @@
 package com.carrancabank.api.controller.api;
 
+import jakarta.validation.Valid;
 import com.carrancabank.api.dto.EncerrarContaRequest;
 import com.carrancabank.api.dto.RespostaApi;
 import com.carrancabank.api.service.EncerramentoContaService;
@@ -33,7 +34,7 @@ public class ContaApiController {
     @ApiResponse(responseCode = "200", description = "Conta encerrada")
     @ApiResponse(responseCode = "400", description = "Senha incorreta ou conta com saldo")
     @PostMapping("/encerrar")
-    public ResponseEntity<RespostaApi> encerrar(@RequestBody EncerrarContaRequest body, Authentication auth,
+    public ResponseEntity<RespostaApi> encerrar(@Valid @RequestBody EncerrarContaRequest body, Authentication auth,
                                                 HttpServletRequest request, HttpServletResponse response) {
         encerramentoService.encerrar(auth.getName(), body.senha());
         // O usuário deixou de existir: derruba a sessão para não manter um login "fantasma".
