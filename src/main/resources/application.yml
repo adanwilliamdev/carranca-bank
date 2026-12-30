@@ -2,7 +2,7 @@ spring:
   application:
     name: carranca-bank-api
   profiles:
-    active: ${SPRING_PROFILES_ACTIVE:dev}
+    active: ${SPRING_PROFILES_ACTIVE:prod}
   # PostgreSQL em todos os perfis (suba com `docker compose up -d db`).
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/carrancabank}
@@ -103,6 +103,9 @@ spring:
     cache: false
   jpa:
     show-sql: ${JPA_SHOW_SQL:false}
+
+carrancabank:
+  deposito-livre: true   # depósito sem origem: só para demonstração
 
 ---
 # =========== PROD — segredos SOMENTE por variável de ambiente (sem valor padrão: falha rápido) ===========
