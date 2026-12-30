@@ -53,6 +53,33 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void repetirDepositoESaqueComAMesmaChaveNaoMovimentaDeNovo() throws Exception {
+        Usuario u = TestData.novoUsuario(usuarioService, SENHA);
+        String saque = "{\"valor\": 30.00, \"senha\": \"" + SENHA + "\"}";
+
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(post("/api/deposito").with(user(u.getEmail())).with(csrf())
+                            .header("Idempotency-Key", "dep-1")
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"valor\": 100.00}"))
+                    .andExpect(status().isOk());
+        }
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(post("/api/saque").with(user(u.getEmail())).with(csrf())
+                            .header("Idempotency-Key", "saq-1")
+                            .contentType(MediaType.APPLICATION_JSON).content(saque))
+                    .andExpect(status().isOk());
+        }
+        // saldo esperado 70,00: sacar 70,01 falha
+        mvc.perform(post("/api/saque").with(user(u.getEmail())).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"valor\": 70.01, \"senha\": \"" + SENHA + "\"}"))
+                .andExpect(jsonPath("$.mensagem").value("Saldo insuficiente"));
+        // o gráfico (GROUP BY) e o extrato paginado renderizam com as contas LAZY
+        mvc.perform(get("/dashboard").with(user(u.getEmail()))).andExpect(status().isOk());
+        mvc.perform(get("/extrato").with(user(u.getEmail()))).andExpect(status().isOk());
+    }
+
+    @Test
     void saqueAcimaDoSaldoRetorna400ComMensagem() throws Exception {
         Usuario u = TestData.novoUsuario(usuarioService, SENHA);
 
