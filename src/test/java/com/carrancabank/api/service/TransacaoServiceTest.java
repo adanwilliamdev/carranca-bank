@@ -50,7 +50,7 @@ class TransacaoServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new TransacaoService(transacaoRepository, contaRepository, passwordEncoder, pixKeyService, protecao);
+        service = new TransacaoService(transacaoRepository, contaRepository, pixKeyService, new ConfirmacaoSenha(passwordEncoder, protecao));
         ReflectionTestUtils.setField(service, "em", em);
         when(passwordEncoder.matches("123456", "hash")).thenReturn(true);
         when(transacaoRepository.save(any(Transacao.class))).thenAnswer(i -> i.getArgument(0));
