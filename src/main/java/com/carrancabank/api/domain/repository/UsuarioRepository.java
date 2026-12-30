@@ -13,6 +13,8 @@ import java.util.UUID;
 public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
     Optional<Usuario> findByEmail(String email);
     boolean existsByEmail(String email);
+
+    Optional<Usuario> findByContaId(UUID contaId);
     boolean existsByCpfCnpj(String cpfCnpj);
 
     /** Só o ID (sem carregar a entidade e suas associações EAGER): usado pela auditoria. */
