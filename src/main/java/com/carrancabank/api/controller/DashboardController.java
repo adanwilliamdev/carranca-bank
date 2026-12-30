@@ -1,5 +1,6 @@
 package com.carrancabank.api.controller;
 
+import org.springframework.beans.factory.annotation.Value;
 import com.carrancabank.api.domain.model.Usuario;
 import com.carrancabank.api.service.TransacaoService;
 import com.carrancabank.api.service.UsuarioService;
@@ -16,6 +17,9 @@ public class DashboardController {
     private final UsuarioService usuarioService;
     private final TransacaoService transacaoService;
 
+    @Value("${carrancabank.deposito-livre:false}")
+    private boolean depositoLivre;
+
     @GetMapping("/dashboard")
     public String dashboard(Authentication auth, Model model) {
         Usuario u = usuarioService.buscarPorEmail(auth.getName());
@@ -23,6 +27,7 @@ public class DashboardController {
         model.addAttribute("conta", u.getConta());
         model.addAttribute("ultimas", transacaoService.ultimasTransacoes(u.getConta().getId(), 5));
         model.addAttribute("chart", transacaoService.chartData(u.getConta().getId()));
+        model.addAttribute("depositoLivre", depositoLivre);
         return "dashboard";
     }
 }
