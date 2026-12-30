@@ -8,9 +8,12 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "transacoes",
-        uniqueConstraints = @UniqueConstraint(name = "uk_transacoes_origem_chave",
-                columnNames = {"conta_origem_id", "chave_idempotencia"}))
+@Table(name = "transacoes", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_transacoes_origem_chave",
+                columnNames = {"conta_origem_id", "chave_idempotencia"}),
+        @UniqueConstraint(name = "uk_transacoes_deposito_chave",
+                columnNames = {"conta_destino_id", "chave_deposito"})
+})
 @Getter
 @Setter
 @NoArgsConstructor
@@ -22,11 +25,11 @@ public class Transacao {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @ManyToOne(fetch = FetchType.EAGER)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "conta_origem_id")
     private Conta contaOrigem;
 
-    @ManyToOne(fetch = FetchType.EAGER)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "conta_destino_id")
     private Conta contaDestino;
 
@@ -50,4 +53,8 @@ public class Transacao {
      */
     @Column(name = "chave_idempotencia", length = 64)
     private String chaveIdempotencia;
+
+    /** Só em depósitos, que não têm conta de origem para a constraint acima. */
+    @Column(name = "chave_deposito", length = 64)
+    private String chaveDeposito;
 }
