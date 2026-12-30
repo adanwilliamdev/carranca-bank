@@ -1,5 +1,6 @@
 package com.carrancabank.api.service;
 
+import org.springframework.data.domain.Page;
 import com.carrancabank.api.audit.Auditado;
 import com.carrancabank.api.domain.enums.AcaoAuditoria;
 import com.carrancabank.api.domain.enums.StatusConta;
@@ -18,7 +19,6 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,21 +35,21 @@ public class TransacaoService {
 
     private final TransacaoRepository transacaoRepository;
     private final ContaRepository contaRepository;
-    private final PasswordEncoder passwordEncoder;
     private final PixKeyService pixKeyService;
-    private final ProtecaoForcaBrutaService protecao;
+    private final ConfirmacaoSenha confirmacao;
 
     @PersistenceContext
     private EntityManager em;
 
     private static final BigDecimal LIMITE_OPERACAO = new BigDecimal("1000000.00");
     private static final int TAMANHO_MAX_CHAVE = 64;
+    private static final int ITENS_POR_PAGINA = 20;
 
     /** Transferência informando o número da conta de destino (formulário web). */
     @Auditado(AcaoAuditoria.TRANSFERENCIA)
     @Transactional(noRollbackFor = SenhaIncorretaException.class) // a falha de senha é validada primeiro e precisa ser contada
     public Transacao transferir(Usuario usuario, TransferenciaDTO dto) {
-        validarSenha(usuario, dto.getSenha());
+        confirmacao.exigir(usuario, dto.getSenha());
         Conta destino = contaRepository.findByNumeroConta(normalizar(dto.getNumeroContaDestino()))
                 .orElseThrow(() -> new BusinessException("Conta destino não encontrada"));
         return executarTransferencia(usuario, destino.getId(), dto.getValor(), dto.getTipo(),
@@ -60,7 +60,7 @@ public class TransacaoService {
     @Auditado(AcaoAuditoria.TRANSFERENCIA)
     @Transactional(noRollbackFor = SenhaIncorretaException.class)
     public Transacao transferirPorIdentificador(Usuario usuario, TransferenciaDTO dto) {
-        validarSenha(usuario, dto.getSenha());
+        confirmacao.exigir(usuario, dto.getSenha());
         Conta destino = resolverDestino(dto.getNumeroContaDestino());
         return executarTransferencia(usuario, destino.getId(), dto.getValor(), dto.getTipo(),
                 dto.getChaveIdempotencia());
@@ -69,22 +69,53 @@ public class TransacaoService {
     @Auditado(AcaoAuditoria.DEPOSITO)
     @Transactional
     public Transacao depositar(Usuario usuario, BigDecimal valor) {
+        return depositar(usuario, valor, null);
+    }
+
+    /** Com chave de idempotência, repetir o pedido devolve o mesmo depósito sem creditar de novo. */
+    @Auditado(AcaoAuditoria.DEPOSITO)
+    @Transactional
+    public Transacao depositar(Usuario usuario, BigDecimal valor, String chaveInformada) {
+        String chave = normalizarChave(chaveInformada);
         BigDecimal v = validarValor(valor, "Valor inválido para depósito");
         Conta conta = lockar(usuario.getConta().getId());
+        if (chave != null) {
+            Optional<Transacao> anterior =
+                    transacaoRepository.findByContaDestinoIdAndChaveDeposito(conta.getId(), chave);
+            if (anterior.isPresent()) {
+                return mesmaOperacao(anterior.get(), v, TipoTransacao.DEPOSITO);
+            }
+        }
         if (conta.getStatus() != StatusConta.ATIVA) {
             throw new BusinessException("Conta não está ativa");
         }
         conta.setSaldo(conta.getSaldo().add(v));
         contaRepository.save(conta);
-        return registrar(null, conta, v, TipoTransacao.DEPOSITO);
+        Transacao t = montar(null, conta, v, TipoTransacao.DEPOSITO);
+        t.setChaveDeposito(chave);
+        return transacaoRepository.save(t);
     }
 
     @Auditado(AcaoAuditoria.SAQUE)
     @Transactional(noRollbackFor = SenhaIncorretaException.class)
     public Transacao sacar(Usuario usuario, BigDecimal valor, String senha) {
-        validarSenha(usuario, senha);
+        return sacar(usuario, valor, senha, null);
+    }
+
+    @Auditado(AcaoAuditoria.SAQUE)
+    @Transactional(noRollbackFor = SenhaIncorretaException.class)
+    public Transacao sacar(Usuario usuario, BigDecimal valor, String senha, String chaveInformada) {
+        confirmacao.exigir(usuario, senha);
         BigDecimal v = validarValor(valor, "Valor inválido para saque");
+        String chave = normalizarChave(chaveInformada);
         Conta conta = lockar(usuario.getConta().getId());
+        if (chave != null) {
+            Optional<Transacao> anterior =
+                    transacaoRepository.findByContaOrigemIdAndChaveIdempotencia(conta.getId(), chave);
+            if (anterior.isPresent()) {
+                return mesmaOperacao(anterior.get(), v, TipoTransacao.SAQUE);
+            }
+        }
         if (conta.getStatus() != StatusConta.ATIVA) {
             throw new BusinessException("Conta não está ativa");
         }
@@ -93,7 +124,7 @@ public class TransacaoService {
         }
         conta.setSaldo(conta.getSaldo().subtract(v));
         contaRepository.save(conta);
-        return registrar(conta, null, v, TipoTransacao.SAQUE);
+        return registrar(conta, null, v, TipoTransacao.SAQUE, chave);
     }
 
     /**
@@ -187,20 +218,6 @@ public class TransacaoService {
         return conta;
     }
 
-    /**
-     * Confere a senha de confirmação com proteção contra força bruta: bloqueado, nem a senha certa passa;
-     * errada, a falha é contada (commit junto, ver noRollbackFor) e a próxima tentativa fica mais perto do bloqueio.
-     * Deve ser o PRIMEIRO passo do método transacional: nada foi alterado antes que o commit da falha possa persistir.
-     */
-    private void validarSenha(Usuario usuario, String senha) {
-        protecao.exigirOperacaoLiberada(usuario.getEmail());
-        if (senha == null || !passwordEncoder.matches(senha, usuario.getSenha())) {
-            protecao.registrarFalhaSenhaOp(usuario.getEmail());
-            throw new SenhaIncorretaException();
-        }
-        protecao.registrarSucessoSenhaOp(usuario.getEmail());
-    }
-
     /** Valor positivo, no máximo 2 casas decimais e dentro do limite por operação. */
     private BigDecimal validarValor(BigDecimal valor, String mensagem) {
         if (valor == null || valor.compareTo(BigDecimal.ZERO) <= 0) {
@@ -215,21 +232,29 @@ public class TransacaoService {
         return valor.setScale(2, RoundingMode.UNNECESSARY);
     }
 
-    private Transacao registrar(Conta origem, Conta destino, BigDecimal valor, TipoTransacao tipo) {
-        return registrar(origem, destino, valor, tipo, null);
+    private Transacao mesmaOperacao(Transacao anterior, BigDecimal valor, TipoTransacao tipo) {
+        if (anterior.getTipo() != tipo || anterior.getValor().compareTo(valor) != 0) {
+            throw new BusinessException("Chave de idempotência já foi usada em outra operação");
+        }
+        return anterior;
     }
 
     private Transacao registrar(Conta origem, Conta destino, BigDecimal valor, TipoTransacao tipo,
                                 String chaveIdempotencia) {
-        return transacaoRepository.save(Transacao.builder()
+        Transacao t = montar(origem, destino, valor, tipo);
+        t.setChaveIdempotencia(chaveIdempotencia);
+        return transacaoRepository.save(t);
+    }
+
+    private Transacao montar(Conta origem, Conta destino, BigDecimal valor, TipoTransacao tipo) {
+        return Transacao.builder()
                 .contaOrigem(origem)
                 .contaDestino(destino)
                 .valor(valor)
                 .tipo(tipo)
                 .dataHora(LocalDateTime.now())
                 .comprovanteCodigo(gerarComprovante())
-                .chaveIdempotencia(chaveIdempotencia)
-                .build());
+                .build();
     }
 
     private String normalizar(String s) {
@@ -237,7 +262,7 @@ public class TransacaoService {
     }
 
     /** Resolve o destino: tenta chave PIX; se não achar, tenta número de conta. */
-    private Conta resolverDestino(String identificador) {
+    public Conta resolverDestino(String identificador) {
         String id = normalizar(identificador);
         return pixKeyService.buscarOpcional(id)
                 .map(pk -> pk.getUsuario().getConta())
@@ -249,24 +274,14 @@ public class TransacaoService {
     public com.carrancabank.api.dto.ChartDataDTO chartData(UUID contaId) {
         LocalDateTime inicio = LocalDateTime.now().minusMonths(5)
                 .withDayOfMonth(1).toLocalDate().atStartOfDay();
-        List<Transacao> lista = transacaoRepository.buscarExtrato(
-                contaId, inicio, LocalDateTime.now(), null);
-
         java.util.LinkedHashMap<String, BigDecimal[]> meses = new java.util.LinkedHashMap<>();
         java.time.format.DateTimeFormatter fmt = java.time.format.DateTimeFormatter.ofPattern("MM/yyyy");
         for (int i = 5; i >= 0; i--) {
             meses.put(LocalDateTime.now().minusMonths(i).format(fmt),
                     new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
         }
-        for (Transacao t : lista) {
-            String k = t.getDataHora().format(fmt);
-            if (!meses.containsKey(k)) continue;
-            BigDecimal[] v = meses.get(k);
-            boolean entrada = t.getTipo() == TipoTransacao.DEPOSITO
-                    || (t.getContaDestino() != null && t.getContaDestino().getId().equals(contaId));
-            if (entrada) v[0] = v[0].add(t.getValor());
-            else v[1] = v[1].add(t.getValor());
-        }
+        somar(meses, transacaoRepository.somarEntradasPorMes(contaId, inicio), 0);
+        somar(meses, transacaoRepository.somarSaidasPorMes(contaId, inicio), 1);
         var labels = new java.util.ArrayList<String>();
         var entradas = new java.util.ArrayList<BigDecimal>();
         var saidas = new java.util.ArrayList<BigDecimal>();
@@ -277,20 +292,41 @@ public class TransacaoService {
     }
 
     public List<TransacaoView> buscarExtrato(UUID contaId, ExtratoFiltroDTO filtro) {
-        LocalDateTime inicio = filtro.getDataInicio() != null
+        return transacaoRepository.buscarExtrato(contaId, inicio(filtro), fim(filtro), tipo(filtro))
+                .stream().map(t -> toView(t, contaId)).toList();
+    }
+
+    public Page<TransacaoView> paginarExtrato(UUID contaId, ExtratoFiltroDTO filtro, int pagina) {
+        return transacaoRepository.paginarExtrato(contaId, inicio(filtro), fim(filtro), tipo(filtro),
+                        PageRequest.of(Math.max(pagina, 0), ITENS_POR_PAGINA))
+                .map(t -> toView(t, contaId));
+    }
+
+    private static LocalDateTime inicio(ExtratoFiltroDTO filtro) {
+        return filtro.getDataInicio() != null
                 ? filtro.getDataInicio().atStartOfDay()
                 : LocalDateTime.now().minusDays(30);
-        LocalDateTime fim = filtro.getDataFim() != null
+    }
+
+    private static LocalDateTime fim(ExtratoFiltroDTO filtro) {
+        return filtro.getDataFim() != null
                 ? filtro.getDataFim().atTime(23, 59, 59, 999_999_000)
                 : LocalDateTime.now();
+    }
 
-        // Valor desconhecido na URL vale como "todos", em vez de derrubar a página com erro 500.
-        TipoTransacao tipo = java.util.Arrays.stream(TipoTransacao.values())
+    /** Valor desconhecido na URL vale como "todos", em vez de derrubar a página com erro 500. */
+    private static TipoTransacao tipo(ExtratoFiltroDTO filtro) {
+        return java.util.Arrays.stream(TipoTransacao.values())
                 .filter(t -> t.name().equals(filtro.getTipo()))
                 .findFirst().orElse(null);
+    }
 
-        List<Transacao> lista = transacaoRepository.buscarExtrato(contaId, inicio, fim, tipo);
-        return lista.stream().map(t -> toView(t, contaId)).toList();
+    private static void somar(java.util.Map<String, BigDecimal[]> meses, List<Object[]> linhas, int coluna) {
+        for (Object[] l : linhas) {
+            String mes = String.format("%02d/%d", ((Number) l[1]).intValue(), ((Number) l[0]).intValue());
+            BigDecimal[] v = meses.get(mes);
+            if (v != null) v[coluna] = v[coluna].add((BigDecimal) l[2]);
+        }
     }
 
     public List<TransacaoView> ultimasTransacoes(UUID contaId, int limite) {
@@ -319,6 +355,17 @@ public class TransacaoService {
     public Transacao buscarPorComprovante(String codigo) {
         return transacaoRepository.findByComprovanteCodigo(codigo)
                 .orElseThrow(() -> new BusinessException("Comprovante não encontrado"));
+    }
+
+    /** Devolve o comprovante só a quem é origem ou destino da transação. */
+    public Transacao buscarComprovanteDoUsuario(String codigo, UUID contaId) {
+        Transacao t = buscarPorComprovante(codigo);
+        boolean pertence = (t.getContaOrigem() != null && t.getContaOrigem().getId().equals(contaId))
+                || (t.getContaDestino() != null && t.getContaDestino().getId().equals(contaId));
+        if (!pertence) {
+            throw new BusinessException("Sem acesso ao comprovante");
+        }
+        return t;
     }
 
     private String gerarComprovante() {
