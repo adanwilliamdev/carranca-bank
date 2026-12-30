@@ -306,3 +306,23 @@ function aplicarMascaraTelefone(input) {
     sondar();
     setInterval(sondar, 60000);
 })();
+
+// ---------- Eventos declarados por atributos data-* (a CSP não permite onclick/oninput no HTML) ----------
+document.addEventListener('click', (e) => {
+    const olho = e.target.closest('[data-toggle-saldo]');
+    if (olho) toggleSaldo(olho);
+    const recibo = e.target.closest('[data-comprovante]');
+    if (recibo) abrirComprovante(recibo.dataset.comprovante);
+});
+document.addEventListener('input', (e) => {
+    if (e.target.dataset.mascara === 'moeda') aplicarMascaraMoeda(e.target);
+    if (e.target.dataset.mascara === 'telefone') aplicarMascaraTelefone(e.target);
+});
+
+// ---------- Destinatário ----------
+function consultarDestinatario(identificador, somenteConta) {
+    return postJson('/api/destinatario', { identificador, somenteConta });
+}
+function textoConfirmacao(valor, destinatario) {
+    return `Enviar ${formatBRL(valor)} para ${destinatario.nome} (${destinatario.documento})?`;
+}
