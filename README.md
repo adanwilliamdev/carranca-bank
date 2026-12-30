@@ -97,7 +97,9 @@ docker compose up -d --build
 
 **Conta de demonstração** (perfil `dev`): `cliente@carrancabank.com` / `123456`
 
-Para rodar pela IDE (Java 21 e Maven): `docker compose up -d db` e depois `mvn spring-boot:run`.
+Para rodar pela IDE (Java 21 e Maven): `docker compose up -d db` e depois `SPRING_PROFILES_ACTIVE=dev mvn spring-boot:run`. Sem essa variável a aplicação sobe no perfil `prod`, que exige `DB_URL`, `DB_USERNAME` e `DB_PASSWORD`.
+
+O depósito direto só existe no perfil `dev`.
 
 ### Configuração
 
@@ -105,7 +107,7 @@ Copie `.env.example` para `.env` e ajuste.
 
 | Variável | Padrão | Descrição |
 |---|---|---|
-| `SPRING_PROFILES_ACTIVE` | `dev` | `prod` desliga o Swagger e a conta de demonstração |
+| `SPRING_PROFILES_ACTIVE` | `prod` (no Compose, `dev`) | `prod` desliga o Swagger e a conta de demonstração |
 | `DB_URL` | `jdbc:postgresql://localhost:5432/carrancabank` | URL JDBC |
 | `DB_USERNAME` / `DB_PASSWORD` | `carrancabank` | Obrigatórias em `prod` |
 | `FORWARD_HEADERS_STRATEGY` | `none` | Use `framework` somente atrás de um proxy reverso |
