@@ -29,8 +29,9 @@
                         <div>
                             <small class="saldo-label">Saldo disponível</small>
                             <h2 class="saldo-valor mt-2 mb-0" id="saldo"
-                                th:attr="data-real=${@formatador.moeda(conta.saldo)}"
-                                th:text="${@formatador.moeda(conta.saldo)}">R$ 0,00</h2>
+                                th:with="saldoFmt=${@formatador.moeda(conta.saldo)}"
+                                th:attr="data-real=${saldoFmt}"
+                                th:text="${saldoFmt}">R$ 0,00</h2>
                         </div>
                         <button type="button" class="btn btn-sm btn-metal toggle-eye" data-toggle-saldo>
                             <i class="bi bi-eye-fill"></i>
