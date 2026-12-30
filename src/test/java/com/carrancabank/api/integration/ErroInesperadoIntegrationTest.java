@@ -71,7 +71,7 @@ class ErroInesperadoIntegrationTest {
     @Test
     void apiResponde500EmJsonSemVazarDetalhesEComCodigoNoLog() throws Exception {
         Usuario u = TestData.novoUsuario(usuarioService, "senha123");
-        when(transacaoService.depositar(any(), any())).thenThrow(new IllegalStateException(SEGREDO));
+        when(transacaoService.depositar(any(), any(), any())).thenThrow(new IllegalStateException(SEGREDO));
 
         MvcResult resultado = mvc.perform(post("/api/deposito").with(user(u.getEmail())).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"valor\": 10.00}"))
