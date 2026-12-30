@@ -40,7 +40,8 @@ class UsuarioServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new UsuarioService(usuarioRepository, contaService, passwordEncoder, protecao, pixKeyService);
+        service = new UsuarioService(usuarioRepository, contaService, passwordEncoder,
+                new ConfirmacaoSenha(passwordEncoder, protecao), pixKeyService);
         when(passwordEncoder.matches("senha123", "HASH")).thenReturn(true);
         when(passwordEncoder.encode("senha123")).thenReturn("HASH");
         when(contaService.criarConta(any())).thenReturn(
