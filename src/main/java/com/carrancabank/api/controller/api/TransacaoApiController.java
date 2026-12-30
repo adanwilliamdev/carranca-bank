@@ -1,5 +1,7 @@
 package com.carrancabank.api.controller.api;
 
+import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
 import com.carrancabank.api.domain.model.Transacao;
 import com.carrancabank.api.domain.model.Usuario;
 import com.carrancabank.api.dto.ComprovanteResposta;
@@ -28,6 +30,9 @@ public class TransacaoApiController {
     private final UsuarioService usuarioService;
     private final TransacaoService transacaoService;
 
+    @Value("${carrancabank.deposito-livre:false}")
+    private boolean depositoLivre;
+
     @Operation(summary = "Realiza uma transferência (PIX ou TED)",
             description = "O destino pode ser uma chave PIX ou um número de conta. A senha do cliente é exigida para confirmar. "
                     + "Envie o header Idempotency-Key (até 64 caracteres: letras, números, . _ : -) para tornar a chamada "
@@ -37,7 +42,7 @@ public class TransacaoApiController {
             + "chave de idempotência inválida ou reutilizada em outra transferência, etc.")
     @PostMapping("/transferencia")
     public ResponseEntity<RespostaApi> transferir(
-            @RequestBody TransferenciaDTO dto,
+            @Valid @RequestBody TransferenciaDTO dto,
             @Parameter(description = "Chave única por tentativa de transferência (ex.: um UUID gerado pelo cliente)")
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             Authentication auth) {
@@ -54,9 +59,15 @@ public class TransacaoApiController {
     @ApiResponse(responseCode = "200", description = "Depósito realizado")
     @ApiResponse(responseCode = "400", description = "Valor inválido ou conta inativa")
     @PostMapping("/deposito")
-    public ResponseEntity<RespostaApi> depositar(@RequestBody ValorRequest body, Authentication auth) {
+    public ResponseEntity<RespostaApi> depositar(
+            @Valid @RequestBody ValorRequest body,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            Authentication auth) {
+        if (!depositoLivre) {
+            throw new BusinessException("Depósito direto está disponível apenas no ambiente de demonstração");
+        }
         Usuario u = usuarioService.buscarPorEmail(auth.getName());
-        Transacao t = transacaoService.depositar(u, body.valor());
+        Transacao t = transacaoService.depositar(u, body.valor(), idempotencyKey);
         return ResponseEntity.ok(RespostaApi.comprovante("Depósito realizado!", t.getComprovanteCodigo()));
     }
 
@@ -64,9 +75,12 @@ public class TransacaoApiController {
     @ApiResponse(responseCode = "200", description = "Saque realizado")
     @ApiResponse(responseCode = "400", description = "Valor inválido, senha incorreta, saldo insuficiente ou conta inativa")
     @PostMapping("/saque")
-    public ResponseEntity<RespostaApi> sacar(@RequestBody SaqueRequest body, Authentication auth) {
+    public ResponseEntity<RespostaApi> sacar(
+            @Valid @RequestBody SaqueRequest body,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            Authentication auth) {
         Usuario u = usuarioService.buscarPorEmail(auth.getName());
-        Transacao t = transacaoService.sacar(u, body.valor(), body.senha());
+        Transacao t = transacaoService.sacar(u, body.valor(), body.senha(), idempotencyKey);
         return ResponseEntity.ok(RespostaApi.comprovante("Saque realizado!", t.getComprovanteCodigo()));
     }
 
@@ -77,10 +91,7 @@ public class TransacaoApiController {
     @GetMapping("/comprovante/{codigo}")
     public ResponseEntity<ComprovanteResposta> comprovante(@PathVariable String codigo, Authentication auth) {
         Usuario u = usuarioService.buscarPorEmail(auth.getName());
-        Transacao t = transacaoService.buscarPorComprovante(codigo);
-        boolean pertence = (t.getContaOrigem() != null && t.getContaOrigem().getId().equals(u.getConta().getId()))
-                || (t.getContaDestino() != null && t.getContaDestino().getId().equals(u.getConta().getId()));
-        if (!pertence) throw new BusinessException("Sem acesso ao comprovante");
+        Transacao t = transacaoService.buscarComprovanteDoUsuario(codigo, u.getConta().getId());
 
         return ResponseEntity.ok(new ComprovanteResposta(
                 true,
