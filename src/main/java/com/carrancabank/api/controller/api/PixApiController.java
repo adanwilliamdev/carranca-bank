@@ -1,5 +1,6 @@
 package com.carrancabank.api.controller.api;
 
+import jakarta.validation.Valid;
 import com.carrancabank.api.domain.model.PixKey;
 import com.carrancabank.api.domain.model.Usuario;
 import com.carrancabank.api.dto.ChavePixResposta;
@@ -45,7 +46,7 @@ public class PixApiController {
     @ApiResponse(responseCode = "200", description = "Chave cadastrada")
     @ApiResponse(responseCode = "400", description = "Chave inválida, duplicada ou limite atingido")
     @PostMapping("/keys")
-    public ResponseEntity<RespostaApi> adicionar(@RequestBody PixKeyDTO dto, Authentication auth) {
+    public ResponseEntity<RespostaApi> adicionar(@Valid @RequestBody PixKeyDTO dto, Authentication auth) {
         Usuario u = usuarioService.buscarPorEmail(auth.getName());
         PixKey k = pixService.adicionar(u, dto);
         return ResponseEntity.ok(RespostaApi.criado("Chave PIX cadastrada!", k.getId()));
