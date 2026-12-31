@@ -11,6 +11,9 @@ Como as carrancas do Rio São Francisco guardam as embarcações, o projeto foi 
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2-6DB33F?logo=springboot&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+[![Licença](https://img.shields.io/badge/Licen%C3%A7a-AGPL--3.0-blue)](LICENSE)
+
+[Telas](#telas) · [Funcionalidades](#funcionalidades) · [Como executar](#como-executar) · [API](#api) · [Arquitetura](#arquitetura) · [Licença](#licença)
 
 </div>
 
@@ -33,51 +36,13 @@ Como as carrancas do Rio São Francisco guardam as embarcações, o projeto foi 
 ## Funcionalidades
 
 - Abertura e encerramento de conta, com validação de CPF/CNPJ.
-- Depósito, saque e transferência por PIX (chave ou conta) e TED.
+- Depósito e saque.
+- Transferência por PIX (chave ou conta) e TED, com confirmação do destinatário.
+- Troca de senha e atualização do perfil.
 - Painel com saldo, gráfico de entradas e saídas e notificações.
-- Extrato com filtros e comprovante imprimível.
+- Extrato paginado, com filtros e comprovante imprimível.
 - Cadastro e remoção de chaves PIX (até 5 por conta).
 - Histórico de atividade, com filtro de falhas.
-
-## Decisões de engenharia
-
-| Problema | Solução |
-|---|---|
-| Duas operações disputando o mesmo saldo | Lock pessimista, sempre em ordem de ID para evitar deadlock |
-| Duplo clique ou reenvio de rede | `Idempotency-Key` com constraint única no banco |
-| Sessão sequestrada movimentando dinheiro | Senha exigida em transferência, saque, troca de e-mail e encerramento |
-| Adivinhação de senha | Bloqueio por conta (5 falhas em 15 min) e rate limit por IP |
-| Chave PIX em nome de terceiro | CPF, e-mail e telefone precisam ser os do próprio cadastro |
-| Sessão antiga após troca de e-mail ou encerramento | Todas as sessões do login são encerradas |
-| Rastreabilidade | Auditoria *append-only*, protegida por trigger no PostgreSQL |
-| Vazamento de detalhes internos | Erros inesperados retornam só um código de ocorrência |
-| Servidor em UTC | Aplicação fixada em `America/Sao_Paulo` |
-
-**Limite conhecido:** não há envio de código por e-mail ou SMS. A chave PIX confere o dado com o cadastro, mas não prova a posse do e-mail ou telefone.
-
-## Tecnologias
-
-| Camada | Ferramentas |
-|---|---|
-| Backend | Java 21, Spring Boot 4.2, Spring Security, Spring Data JPA, Spring Session |
-| Banco | PostgreSQL 16, Flyway |
-| Interface | Thymeleaf, Bootstrap 5.3, Chart.js, JavaScript |
-| Testes | JUnit 5, Mockito, Testcontainers, JaCoCo |
-| Infraestrutura | Docker, Docker Compose, GitHub Actions |
-
-## Arquitetura
-
-```mermaid
-flowchart LR
-    B[Navegador] --> S[Spring Security<br/>+ rate limit]
-    S --> W[Controllers web<br/>Thymeleaf]
-    S --> A[API REST]
-    W --> N[Serviços<br/>regras de negócio]
-    A --> N
-    N --> R[Repositórios JPA]
-    R --> D[(PostgreSQL)]
-    N -. aspecto @Auditado .-> D
-```
 
 ## Como executar
 
@@ -130,6 +95,46 @@ A API usa a sessão do login web e proteção CSRF.
 | `GET` | `/api/auditoria` | Histórico paginado |
 | `POST` | `/api/conta/encerrar` | Encerrar a conta |
 
+## Arquitetura
+
+```mermaid
+flowchart LR
+    B[Navegador] --> S[Spring Security<br/>+ rate limit]
+    S --> W[Controllers web<br/>Thymeleaf]
+    S --> A[API REST]
+    W --> N[Serviços<br/>regras de negócio]
+    A --> N
+    N --> R[Repositórios JPA]
+    R --> D[(PostgreSQL)]
+    N -. aspecto @Auditado .-> D
+```
+
+## Decisões de engenharia
+
+| Problema | Solução |
+|---|---|
+| Duas operações disputando o mesmo saldo | Lock pessimista, sempre em ordem de ID para evitar deadlock |
+| Duplo clique ou reenvio de rede | `Idempotency-Key` com constraint única no banco |
+| Sessão sequestrada movimentando dinheiro | Senha exigida em transferência, saque, troca de e-mail e encerramento |
+| Adivinhação de senha | Bloqueio por conta (5 falhas em 15 min) e rate limit por IP |
+| Chave PIX em nome de terceiro | CPF, e-mail e telefone precisam ser os do próprio cadastro |
+| Sessão antiga após troca de e-mail ou encerramento | Todas as sessões do login são encerradas |
+| Rastreabilidade | Auditoria *append-only*, protegida por trigger no PostgreSQL |
+| Vazamento de detalhes internos | Erros inesperados retornam só um código de ocorrência |
+| Servidor em UTC | Aplicação fixada em `America/Sao_Paulo` |
+
+**Limite conhecido:** não há envio de código por e-mail ou SMS. A chave PIX confere o dado com o cadastro, mas não prova a posse do e-mail ou telefone.
+
+## Tecnologias
+
+| Camada | Ferramentas |
+|---|---|
+| Backend | Java 21, Spring Boot 4.2, Spring Security, Spring Data JPA, Spring Session |
+| Banco | PostgreSQL 16, Flyway |
+| Interface | Thymeleaf, Bootstrap 5.3, Chart.js, JavaScript |
+| Testes | JUnit 5, Mockito, Testcontainers, JaCoCo |
+| Infraestrutura | Docker, Docker Compose, GitHub Actions |
+
 ## Testes e CI
 
 ```bash
@@ -140,11 +145,19 @@ Os testes de integração com PostgreSQL usam Testcontainers e são pulados sem 
 
 ## Próximos passos
 
-- Confirmação do destinatário antes da transferência.
-- Verificação de e-mail e telefone por código.
-- Troca e recuperação de senha.
-- Paginação e exportação do extrato.
+- Limites diário e noturno de transferência.
+- Descrição na transferência e nome do favorecido no extrato.
+- Exportação do extrato em CSV e PDF.
+- Verificação de e-mail e recuperação de senha.
 - Ledger de partidas dobradas.
+
+## Licença
+
+Distribuído sob a [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only).
+
+Você pode usar, estudar, modificar e redistribuir o código, desde que mantenha os avisos de autoria e licencie as versões derivadas sob a mesma licença. Quem oferecer uma versão modificada como serviço pela rede também precisa disponibilizar o código-fonte aos usuários. O software é fornecido sem garantias. Em caso de dúvida, vale o texto da licença.
+
+Copyright © 2026 Adan William Oliveira Santos.
 
 ## Autor
 
