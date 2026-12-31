@@ -4,6 +4,7 @@ import com.carrancabank.api.domain.enums.StatusConta;
 import com.carrancabank.api.domain.enums.TipoConta;
 import com.carrancabank.api.domain.enums.TipoTransacao;
 import com.carrancabank.api.domain.model.Conta;
+import com.carrancabank.api.domain.model.PixKey;
 import com.carrancabank.api.domain.model.Transacao;
 import com.carrancabank.api.domain.model.Usuario;
 import com.carrancabank.api.domain.repository.ContaRepository;
@@ -92,6 +93,28 @@ class TransacaoServiceTest {
         assertEquals(new BigDecimal("160.50"), destino.getSaldo());
         assertEquals(new BigDecimal("150.50"), t.getValor());
         assertNotNull(t.getComprovanteCodigo());
+    }
+
+    @Test
+    void formularioWebAceitaChavePixComoDestino() {
+        Conta origem = conta(LOW, "111111-1", "500.00", StatusConta.ATIVA);
+        Conta destino = conta(HIGH, "222222-2", "0.00", StatusConta.ATIVA);
+        PixKey chave = PixKey.builder().usuario(donoDe(destino)).chave("ana@exemplo.com").build();
+        when(pixKeyService.buscarOpcional("ana@exemplo.com")).thenReturn(Optional.of(chave));
+
+        service.transferir(donoDe(origem), dto("ana@exemplo.com", "10.00"));
+
+        assertEquals(new BigDecimal("10.00"), destino.getSaldo());
+    }
+
+    @Test
+    void tedNaoAceitaChavePix() {
+        Conta origem = conta(LOW, "111111-1", "500.00", StatusConta.ATIVA);
+        TransferenciaDTO d = dto("ana@exemplo.com", "10.00");
+        d.setTipo(TipoTransacao.TED);
+
+        assertEquals("Conta destino não encontrada", mensagem(() -> service.transferir(donoDe(origem), d)));
+        verify(pixKeyService, never()).buscarOpcional(any());
     }
 
     @Test
