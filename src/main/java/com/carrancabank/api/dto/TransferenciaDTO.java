@@ -8,7 +8,7 @@ import java.math.BigDecimal;
 @Data
 public class TransferenciaDTO {
 
-    @NotBlank(message = "Conta destino é obrigatória")
+    @NotBlank(message = "Informe o destino")
     private String numeroContaDestino;
 
     @NotNull(message = "Valor é obrigatório")
