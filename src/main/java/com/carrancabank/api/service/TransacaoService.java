@@ -45,13 +45,15 @@ public class TransacaoService {
     private static final int TAMANHO_MAX_CHAVE = 64;
     private static final int ITENS_POR_PAGINA = 20;
 
-    /** Transferência informando o número da conta de destino (formulário web). */
+    /** Formulário web: PIX aceita chave ou número de conta; TED, só número de conta. */
     @Auditado(AcaoAuditoria.TRANSFERENCIA)
     @Transactional(noRollbackFor = SenhaIncorretaException.class) // a falha de senha é validada primeiro e precisa ser contada
     public Transacao transferir(Usuario usuario, TransferenciaDTO dto) {
         confirmacao.exigir(usuario, dto.getSenha());
-        Conta destino = contaRepository.findByNumeroConta(normalizar(dto.getNumeroContaDestino()))
-                .orElseThrow(() -> new BusinessException("Conta destino não encontrada"));
+        Conta destino = dto.getTipo() == TipoTransacao.PIX
+                ? resolverDestino(dto.getNumeroContaDestino())
+                : contaRepository.findByNumeroConta(normalizar(dto.getNumeroContaDestino()))
+                        .orElseThrow(() -> new BusinessException("Conta destino não encontrada"));
         return executarTransferencia(usuario, destino.getId(), dto.getValor(), dto.getTipo(),
                 dto.getChaveIdempotencia());
     }
