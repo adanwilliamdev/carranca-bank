@@ -44,9 +44,9 @@
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label">Conta destino</label>
+                    <label class="form-label" id="rotulo-destino">Chave PIX ou conta destino</label>
                     <input type="text" th:field="*{numeroContaDestino}" class="form-control"
-                           placeholder="Ex.: 123456-7"
+                           placeholder="CPF, e-mail, telefone, chave aleatória ou conta"
                            th:classappend="${#fields.hasErrors('numeroContaDestino')} ? 'is-invalid'">
                     <div class="invalid-feedback" th:errors="*{numeroContaDestino}"></div>
                 </div>
