@@ -1,4 +1,4 @@
-# Carranca Bank — PostgreSQL + aplicação.
+# Goldkeep — PostgreSQL + aplicação.
 #
 #   docker compose up -d --build     # sobe tudo  → http://localhost:8080  (Swagger: /swagger-ui.html)
 #   docker compose up -d db          # só o banco (para rodar a aplicação pela IDE / mvn spring-boot:run)
@@ -8,11 +8,11 @@
 services:
   db:
     image: postgres:16-alpine
-    container_name: carrancabank-db
+    container_name: goldkeep-db
     environment:
-      POSTGRES_DB: ${DB_NAME:-carrancabank}
-      POSTGRES_USER: ${DB_USERNAME:-carrancabank}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-carrancabank}
+      POSTGRES_DB: ${DB_NAME:-goldkeep}
+      POSTGRES_USER: ${DB_USERNAME:-goldkeep}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-goldkeep}
     ports:
       - "127.0.0.1:${DB_PORT:-5432}:5432"   # só acessível da própria máquina
     volumes:
@@ -26,8 +26,8 @@ services:
 
   app:
     build: .
-    image: ${APP_IMAGE:-carranca-bank-api:local}
-    container_name: carrancabank-app
+    image: ${APP_IMAGE:-goldkeep-api:local}
+    container_name: goldkeep-app
     depends_on:
       db:
         condition: service_healthy
@@ -35,9 +35,9 @@ services:
       # "dev" semeia o usuário de demonstração e usa cookies sem flag Secure (funciona em http://localhost).
       # Em produção, atrás de HTTPS, use SPRING_PROFILES_ACTIVE=prod (cookie Secure, Swagger desligado).
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
-      DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-carrancabank}
-      DB_USERNAME: ${DB_USERNAME:-carrancabank}
-      DB_PASSWORD: ${DB_PASSWORD:-carrancabank}
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-goldkeep}
+      DB_USERNAME: ${DB_USERNAME:-goldkeep}
+      DB_PASSWORD: ${DB_PASSWORD:-goldkeep}
       FORWARD_HEADERS_STRATEGY: ${FORWARD_HEADERS_STRATEGY:-none}
     ports:
       - "127.0.0.1:${APP_PORT:-8080}:8080"   # só a própria máquina (o perfil dev tem usuário de senha conhecida)

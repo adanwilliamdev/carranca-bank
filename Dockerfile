@@ -1,4 +1,4 @@
-# Carranca Bank — imagem da aplicação, usada pelo Docker Compose.
+# Goldkeep — imagem da aplicação, usada pelo Docker Compose.
 
 # ---------- Estágio 1: build ----------
 FROM maven:3.9-eclipse-temurin-21 AS build
@@ -14,14 +14,14 @@ RUN mvn -B -q -DskipTests package \
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
-RUN addgroup -S carranca && adduser -S carranca -G carranca
+RUN addgroup -S goldkeep && adduser -S goldkeep -G goldkeep
 
 # Camadas do Spring Boot, da que menos muda para a que mais muda: melhor cache de imagem e pull mais rápido.
-COPY --from=build --chown=carranca:carranca /app/layers/dependencies/ ./
-COPY --from=build --chown=carranca:carranca /app/layers/spring-boot-loader/ ./
-COPY --from=build --chown=carranca:carranca /app/layers/snapshot-dependencies/ ./
-COPY --from=build --chown=carranca:carranca /app/layers/application/ ./
-USER carranca
+COPY --from=build --chown=goldkeep:goldkeep /app/layers/dependencies/ ./
+COPY --from=build --chown=goldkeep:goldkeep /app/layers/spring-boot-loader/ ./
+COPY --from=build --chown=goldkeep:goldkeep /app/layers/snapshot-dependencies/ ./
+COPY --from=build --chown=goldkeep:goldkeep /app/layers/application/ ./
+USER goldkeep
 
 # Ajustes para partida rápida e pouca memória:
 #  - SerialGC + TieredStopAtLevel=1: JVM sobe bem mais rápido e usa menos RAM (suficiente para esta carga);

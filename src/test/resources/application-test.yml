@@ -3,7 +3,7 @@
 # LOCK_TIMEOUT alto para os testes de concorrência (threads esperando o SELECT ... FOR UPDATE).
 spring:
   datasource:
-    url: jdbc:h2:mem:carrancabank-test;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=20000
+    url: jdbc:h2:mem:goldkeep-test;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=20000
     driver-class-name: org.h2.Driver
     username: sa
     password: ""
@@ -26,7 +26,7 @@ springdoc:
 
 # Os testes fazem dezenas de logins/chamadas do mesmo IP (127.0.0.1): o rate limit fica desligado aqui e é
 # exercitado à parte (RateLimitIntegrationTest liga com limites pequenos).
-carrancabank:
+goldkeep:
   deposito-livre: true
   seguranca:
     rate-limit:

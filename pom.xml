@@ -11,11 +11,11 @@
         <relativePath/>
     </parent>
 
-    <groupId>com.carrancabank</groupId>
-    <artifactId>carranca-bank-api</artifactId>
+    <groupId>com.goldkeep</groupId>
+    <artifactId>goldkeep-api</artifactId>
     <version>1.0.0</version>
-    <name>carranca-bank-api</name>
-    <description>Carranca Bank - Internet Banking</description>
+    <name>goldkeep-api</name>
+    <description>Goldkeep - Internet Banking</description>
 
     <licenses>
         <license>

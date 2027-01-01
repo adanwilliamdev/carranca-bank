@@ -1,12 +1,12 @@
 <div align="center">
 
-# Carranca Bank
+# Goldkeep
 
 **Internet banking em Java e Spring Boot, com foco em segurança e consistência das transações.**
 
-Como as carrancas do Rio São Francisco guardam as embarcações, o projeto foi pensado para proteger cada operação.
+O nome resume a ideia: guardar o dinheiro com cuidado, protegendo cada operação.
 
-[![CI/CD](https://github.com/adanwilliamdev/carranca-bank/actions/workflows/ci.yml/badge.svg)](https://github.com/adanwilliamdev/carranca-bank/actions/workflows/ci.yml)
+[![CI/CD](https://github.com/adanwilliamdev/goldkeep/actions/workflows/ci.yml/badge.svg)](https://github.com/adanwilliamdev/goldkeep/actions/workflows/ci.yml)
 ![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2-6DB33F?logo=springboot&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
@@ -49,8 +49,8 @@ Como as carrancas do Rio São Francisco guardam as embarcações, o projeto foi 
 O projeto roda localmente. Com Docker e Compose v2:
 
 ```bash
-git clone https://github.com/adanwilliamdev/carranca-bank.git
-cd carranca-bank
+git clone https://github.com/adanwilliamdev/goldkeep.git
+cd goldkeep
 docker compose up -d --build
 ```
 
@@ -60,7 +60,7 @@ docker compose up -d --build
 | <http://localhost:8080/swagger-ui.html> | Documentação da API (perfil `dev`) |
 | <http://localhost:8080/actuator/health> | Saúde |
 
-**Conta de demonstração** (perfil `dev`): `cliente@carrancabank.com` / `123456`
+**Conta de demonstração** (perfil `dev`): `cliente@goldkeep.com` / `123456`
 
 Para rodar pela IDE (Java 21 e Maven): `docker compose up -d db` e depois `SPRING_PROFILES_ACTIVE=dev mvn spring-boot:run`. Sem essa variável a aplicação sobe no perfil `prod`, que exige `DB_URL`, `DB_USERNAME` e `DB_PASSWORD`.
 
@@ -73,8 +73,8 @@ Copie `.env.example` para `.env` e ajuste.
 | Variável | Padrão | Descrição |
 |---|---|---|
 | `SPRING_PROFILES_ACTIVE` | `prod` (no Compose, `dev`) | `prod` desliga o Swagger e a conta de demonstração |
-| `DB_URL` | `jdbc:postgresql://localhost:5432/carrancabank` | URL JDBC |
-| `DB_USERNAME` / `DB_PASSWORD` | `carrancabank` | Obrigatórias em `prod` |
+| `DB_URL` | `jdbc:postgresql://localhost:5432/goldkeep` | URL JDBC |
+| `DB_USERNAME` / `DB_PASSWORD` | `goldkeep` | Obrigatórias em `prod` |
 | `FORWARD_HEADERS_STRATEGY` | `none` | Use `framework` somente atrás de um proxy reverso |
 | `SEGURANCA_MAX_TENTATIVAS` | `5` | Falhas até o bloqueio |
 | `RATE_LIMIT_MAX_API` | `120` | Requisições por IP por minuto em `/api` |

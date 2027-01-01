@@ -18,7 +18,7 @@ async function capturar(rota, nome, fullPage = false) {
 }
 
 await capturar('/login', 'login');
-await page.fill('#inputEmail', 'cliente@carrancabank.com');
+await page.fill('#inputEmail', 'cliente@goldkeep.com');
 await page.fill('#inputSenha', '123456');
 await page.click('#loginForm button[type=submit]');
 await page.waitForURL('**/dashboard');

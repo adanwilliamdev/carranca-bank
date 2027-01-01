@@ -1,5 +1,5 @@
 /* ============================================================
-   Carranca Bank — helpers globais
+   Goldkeep — helpers globais
    ============================================================ */
 
 // ---------- CSRF ----------
@@ -195,7 +195,7 @@ function aplicarMascaraTelefone(input) {
     const dot = wrapper.querySelector('.badge-dot');
     const lista = wrapper.querySelector('[data-notif-lista]');
     const limpar = wrapper.querySelector('[data-notif-limpar]');
-    const chave = 'carranca:notif:visto:' + (wrapper.dataset.usuario || 'anon');
+    const chave = 'goldkeep:notif:visto:' + (wrapper.dataset.usuario || 'anon');
 
     let itens = [];
     let vistoAte = lerVisto();
